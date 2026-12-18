@@ -209,6 +209,11 @@ bool tx_mining_submit(WiFiClient& client, mining_subscribe mWorker, mining_job m
 {
     char payload[BUFFER] = {0};
 
+    // Stratum requires an eight-character nonce. String(nonce, HEX) removes
+    // leading zeroes, which makes ckpool reject about one share in sixteen.
+    char nonceHex[9];
+    snprintf(nonceHex, sizeof(nonceHex), "%08lx", (unsigned long)nonce);
+
     // Submit
     id = getNextId(id);
     submit_id = id;
@@ -218,7 +223,7 @@ bool tx_mining_submit(WiFiClient& client, mining_subscribe mWorker, mining_job m
         mJob.job_id.c_str(),
         mWorker.extranonce2.c_str(),
         mJob.ntime.c_str(),
-        String(nonce, HEX).c_str()
+        nonceHex
         );
     Serial.print("  Sending  : "); Serial.print(payload);
     client.print(payload);

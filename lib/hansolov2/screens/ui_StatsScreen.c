@@ -241,7 +241,7 @@ void ui_StatsScreen_screen_init(void)
     lv_obj_set_x(ui_Label33, -152);
     lv_obj_set_y(ui_Label33, 9);
     lv_obj_set_align(ui_Label33, LV_ALIGN_CENTER);
-    lv_label_set_text(ui_Label33, "My pool cluster");
+    lv_label_set_text(ui_Label33, "Solo mining stats");
     lv_obj_set_style_text_color(ui_Label33, lv_color_hex(0x00D4FF), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_Label33, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_Label33, &lv_font_montserrat_20, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -274,7 +274,7 @@ void ui_StatsScreen_screen_init(void)
     lv_obj_set_x(ui_Label41, -159);
     lv_obj_set_y(ui_Label41, 69);
     lv_obj_set_align(ui_Label41, LV_ALIGN_CENTER);
-    lv_label_set_text(ui_Label41, "Max difficulty");
+    lv_label_set_text(ui_Label41, "Best difficulty");
     lv_obj_set_style_text_color(ui_Label41, lv_color_hex(0x00D4FF), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_Label41, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_Label41, &lv_font_montserrat_20, LV_PART_MAIN | LV_STATE_DEFAULT);

@@ -184,7 +184,7 @@ void ui_SettingsScreen_screen_init(void)
     lv_obj_set_x(ui_Label29, -206);
     lv_obj_set_y(ui_Label29, -50);
     lv_obj_set_align(ui_Label29, LV_ALIGN_CENTER);
-    lv_label_set_text(ui_Label29, "Pool");
+    lv_label_set_text(ui_Label29, "Solo pool");
     lv_obj_set_style_text_color(ui_Label29, lv_color_hex(0xFAFF00), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_Label29, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_Label29, &lv_font_montserrat_20, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -228,7 +228,7 @@ void ui_SettingsScreen_screen_init(void)
     lv_obj_set_height(ui_lblPool, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_lblPool, 67);
     lv_obj_set_y(ui_lblPool, 99);
-    lv_label_set_text(ui_lblPool, "127.0.0.1");
+    lv_label_set_text(ui_lblPool, "solo.ckpool.org:3333");
     lv_obj_set_style_text_color(ui_lblPool, lv_color_hex(0xFAFF00), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_lblPool, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_lblPool, &lv_font_montserrat_20, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -238,7 +238,7 @@ void ui_SettingsScreen_screen_init(void)
     lv_obj_set_height(ui_lblAddress, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_x(ui_lblAddress, 13);
     lv_obj_set_y(ui_lblAddress, 158);
-    lv_label_set_text(ui_lblAddress, "127.0.0.1");
+    lv_label_set_text(ui_lblAddress, "yourBtcAddress");
     lv_obj_set_style_text_color(ui_lblAddress, lv_color_hex(0xFAFF00), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_lblAddress, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_lblAddress, &lv_font_montserrat_16, LV_PART_MAIN | LV_STATE_DEFAULT);

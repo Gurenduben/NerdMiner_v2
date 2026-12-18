@@ -30,9 +30,9 @@
 #define getFees "https://mempool.space/api/v1/fees/recommended"
 #define UPDATE_Global_min 2
 
-//API public-pool.io
-// https://public-pool.io:40557/api/client/btcString
+// Pool statistics APIs. CKPool uses /users/<address> and returns ckpool-specific fields.
 #define getPublicPool "https://public-pool.io:40557/api/client/" // +btcString
+#define getCkpool "https://solo.ckpool.org/users/"              // +btcString
 #define UPDATE_POOL_min   1
 
 #define NEXT_HALVING_EVENT 1050000 //840000
