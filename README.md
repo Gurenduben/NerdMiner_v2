@@ -101,7 +101,7 @@ Update NerdMiner firmware following same flashing steps but only using the file 
 
 ## NerdMiner configuration
 
-After programming, you will only need to setup your Wifi and BTC address.
+After programming, set up your WiFi network and BTC payout address. CKPool solo mining is preconfigured by default; you can change the Stratum settings in the Wi-Fi setup interface if needed.
 
 Note: when BTC address of your selected wallet is not provided, mining will not be started.
 
@@ -115,8 +115,22 @@ Note: when BTC address of your selected wallet is not provided, mining will not 
 1. Add your BTC address
 1. Change the password if needed
 
-   - To give your CKPool worker a custom name, append `_.yourworkername_` to the BTC address. The address itself remains the solo payout address.
+   - To give your CKPool worker a custom name, append `.yourworkername` to the BTC address (for example, `.rig1`). The address itself remains the solo payout address.
 
+#### CKPool solo mining setup
+
+Use these settings in the Wi-Fi configuration portal for CKPool solo mining:
+
+| Setting | Value |
+| --- | --- |
+| Stratum URL | `solo.ckpool.org` |
+| Port | `3333` |
+| BTC address / worker | Your payout address, optionally followed by `.workerName` |
+| Password | `x` (default) |
+
+The BTC address is the solo payout address; a worker-name suffix does not change it. This firmware uses CKPool's Stratum solo mode, not a direct connection to a Bitcoin node.
+
+Existing devices keep their saved settings when firmware is updated. To switch an existing device to CKPool, enter the settings above in the setup interface or reset the configurations as described below.
 
 #### SD card (if available)
 
