@@ -12,7 +12,8 @@
 #define DEFAULT_SSID		"HanSoloAP"
 #endif
 #define DEFAULT_WIFIPW		"MineYourCoins"
-#define DEFAULT_POOLURL		"public-pool.io"
+// Solo mining defaults to ckpool. Other Stratum solo pools can still be configured.
+#define DEFAULT_POOLURL		"solo.ckpool.org"
 #define DEFAULT_POOLPASS	"x"
 #define DEFAULT_WALLETID	"yourBtcAddress"
 #define DEFAULT_POOLPORT	3333

@@ -17,7 +17,7 @@ Original project https://github.com/valerio-vaccaro/HAN
 
 ### Project description
 
-**ESP32 implementing Stratum protocol** to mine on solo pool. Pool can be changed but originally works with [public-pool.io](https://web.public-pool.io) (where Nerdminers are supported).
+**ESP32 implementing Stratum protocol for solo mining**. The default endpoint is [CKPool solo mining](https://solo.ckpool.org) at `solo.ckpool.org:3333`; other Stratum solo pools can be configured in the Wi-Fi setup interface.
 
 This project was initialy developed using ESP32-S3, but currently support other boards. It uses WifiManager to modify miner settings and save them to SPIFF.
 The microMiner comes with several screens to monitor it's working procedure and also to show you network mining stats.
@@ -30,7 +30,7 @@ Currently includes:
 This miner is multicore and multithreads, both cores are used to mine and several threads are used to implementing stratum work and wifi stuff.
 Every time an stratum job notification is received miner update its current work to not create stale shares.
 
-**IMPORTANT** Miner is not seen by all standard pools due to its low share difficulty. You can check miner work remotely using specific pools specified down or seeing logs via UART.
+**IMPORTANT** Solo mining rewards are paid only for a valid block. The bottom statistics bar uses the selected pool's API when supported (including CKPool), and falls back to local miner statistics when no supported API is available. You can also see mining logs via UART.
 
 **_Current project is still in developement and more features will be added_**
 
@@ -115,7 +115,7 @@ Note: when BTC address of your selected wallet is not provided, mining will not 
 1. Add your BTC address
 1. Change the password if needed
 
-   - If you are using public-pool.io and you want to set a custom name to your worker you can append a string with format _.yourworkername_ to the address
+   - To give your CKPool worker a custom name, append `_.yourworkername_` to the BTC address. The address itself remains the solo payout address.
 
 
 #### SD card (if available)
@@ -126,7 +126,7 @@ Note: when BTC address of your selected wallet is not provided, mining will not 
 {
   "SSID": "myWifiSSID",
   "WifiPW": "myWifiPassword",
-  "PoolUrl": "public-pool.io",
+  "PoolUrl": "solo.ckpool.org",
   "PoolPort": 3333,
   "PoolPassword": "x",
   "BtcWallet": "walletID",
@@ -139,25 +139,27 @@ Note: when BTC address of your selected wallet is not provided, mining will not 
 1. Hold down the "reset configurations" button as described below to reset the configurations and/or boot without settings in your nvmemory.
 1. Power down to remove the SD card. It is not needed for mining.
 
-#### Pool selection
+#### Solo pool / Stratum selection
 
-Recommended low difficulty share pools:
+The firmware defaults to `solo.ckpool.org:3333`. You can change the Stratum URL, port, and password in the setup interface. The bottom statistics bar adapts to supported pool APIs and otherwise shows local miner statistics.
 
-| Pool URL          | Port  | Web URL                    | Status                                                             |
-| ----------------- | ----- | -------------------------- | ------------------------------------------------------------------ |
-| public-pool.io    | 3333 | https://web.public-pool.io | Open Source Solo Bitcoin Mining Pool supporting open source miners |
-| pool.nerdminers.org    | 3333  | https://nerdminers.org     | The official Nerdminer pool site - Mantained by @golden-guy |
-| pool.nerdminer.io | 3333  | https://nerdminer.io       | Mantained by CHMEX                                                 |
-| pool.pyblock.xyz  | 3333  | https://pool.pyblock.xyz/  | Mantained by curly60e                                              |
-| pool.sethforprivacy.com  | 3333  | https://pool.sethforprivacy.com/  | Mantained by @sethforprivacy - public-pool fork      |
-| pool.stompi.de  | 3333  | http://web.stompi.de  | Mantained by @odinstar - public-pool fork      |
-|pool.solomining.de| 3333  | https://pool.solomining.de/ | Mantained by https://x.com/solo_mining |
+Recommended solo pools:
+
+| Stratum URL | Port | Web URL | Status |
+| --- | --- | --- | --- |
+| solo.ckpool.org | 3333 | https://solo.ckpool.org | Default CKPool solo mining endpoint |
+| public-pool.io | 3333 | https://web.public-pool.io | Legacy pool option; CKPool is the default |
+| pool.nerdminers.org | 3333 | https://nerdminers.org | The official Nerdminer pool site - maintained by @golden-guy |
+| pool.nerdminer.io | 3333 | https://nerdminer.io | Maintained by CHMEX |
+| pool.pyblock.xyz | 3333 | https://pool.pyblock.xyz/ | Maintained by curly60e |
+| pool.sethforprivacy.com | 3333 | https://pool.sethforprivacy.com/ | Maintained by @sethforprivacy - Public Pool fork |
+| pool.stompi.de | 3333 | http://web.stompi.de | Maintained by @odinstar - Public Pool fork |
+| pool.solomining.de | 3333 | https://pool.solomining.de/ | Maintained by https://x.com/solo_mining |
 
 Other standard pools not compatible with low difficulty share:
 
 | Pool URL                 | Port | Web URL                                   |
 | ------------------------ | ---- | ----------------------------------------- |
-| solo.ckpool.org          | 3333 | https://solo.ckpool.org/                  |
 | btc.zsolo.bid            | 6057 | https://zsolo.bid/en/btc-solo-mining-pool |
 | eu.stratum.slushpool.com | 3333 | https://braiins.com/pool                  |
 

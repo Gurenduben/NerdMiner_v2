@@ -5,6 +5,8 @@
 #include <NTPClient.h>
 #include <WiFiUdp.h>
 #include <list>
+#include <cstring>
+#include <cstdlib>
 #include "mining.h"
 #include "utils.h"
 #include "monitor.h"
@@ -48,10 +50,9 @@ void setup_monitor(void){
     timeClient.setTimeOffset(3600 * Settings.Timezone);
 
     Serial.println("TimeClient setup done");
-#ifdef SCREEN_WORKERS_ENABLE
+    // Resolve the selected pool on every board; some displays use these stats.
     poolAPIUrl = getPoolAPIUrl();
     Serial.println("poolAPIUrl: " + poolAPIUrl);
-#endif
 }
 
 unsigned long mGlobalUpdate =0;
@@ -406,110 +407,160 @@ coin_data getCoinData(unsigned long mElapsed)
 }
 
 String getPoolAPIUrl(void) {
-    poolAPIUrl = String(getPublicPool);
-    if (Settings.PoolAddress == "public-pool.io") {
-        poolAPIUrl = "https://public-pool.io:40557/api/client/";
-    } 
-    else {
-        if (Settings.PoolAddress == "pool.nerdminers.org") {
-            poolAPIUrl = "https://pool.nerdminers.org/users/";
-        }
-        else {
-            switch (Settings.PoolPort) {
-                case 3333:
-                    if (Settings.PoolAddress == "pool.sethforprivacy.com")
-                        poolAPIUrl = "https://pool.sethforprivacy.com/api/client/";
-                    if (Settings.PoolAddress == "pool.solomining.de")
-                        poolAPIUrl = "https://pool.solomining.de/api/client/";
-                    // Add more cases for other addresses with port 3333 if needed
-                    break;
-                case 2018:
-                    // Local instance of public-pool.io on Umbrel or Start9
-                    poolAPIUrl = "http://" + Settings.PoolAddress + ":2019/api/client/";
-                    break;
-                default:
-                    poolAPIUrl = String(getPublicPool);
-                    break;
-            }
-        }
-    }
-    return poolAPIUrl;
+    const String address = Settings.PoolAddress;
+
+    if (address == "public-pool.io")
+        return String(getPublicPool);
+    if (address == "pool.nerdminers.org")
+        return "https://pool.nerdminers.org/users/";
+    if (address == "solo.ckpool.org")
+        return String(getCkpool);
+    if (address == "pool.sethforprivacy.com" || address == "pool.solomining.de")
+        return "https://" + address + "/api/client/";
+    if (Settings.PoolPort == 2018)
+        // Local instance of public-pool.io on Umbrel or Start9
+        return "http://" + address + ":2019/api/client/";
+
+    // Do not send a wallet to an unrelated stats service for an unknown pool.
+    return "";
 }
 
-pool_data getPoolData(void){
-    //pool_data pData;    
-    if((mPoolUpdate == 0) || (millis() - mPoolUpdate > UPDATE_POOL_min * 60 * 1000)){      
-        if (WiFi.status() != WL_CONNECTED) return pData;            
-        //Make first API call to get global hash and current difficulty
-        HTTPClient http;
-        http.setTimeout(10000);        
-        try {          
-          String btcWallet = Settings.BtcWallet;
-          // Serial.println(btcWallet);
-          if (btcWallet.indexOf(".")>0) btcWallet = btcWallet.substring(0,btcWallet.indexOf("."));
-#ifdef SCREEN_WORKERS_ENABLE
-          Serial.println("Pool API : " + poolAPIUrl+btcWallet);
-          http.begin(poolAPIUrl+btcWallet);
-#else
-          http.begin(String(getPublicPool)+btcWallet);
-#endif
-          int httpCode = http.GET();
-          if (httpCode == HTTP_CODE_OK) {
-              String payload = http.getString();
-              // Serial.println(payload);
-              StaticJsonDocument<300> filter;
-              filter["bestDifficulty"] = true;
-              filter["workersCount"] = true;
-              filter["workers"][0]["sessionId"] = true;
-              filter["workers"][0]["hashRate"] = true;
-              StaticJsonDocument<2048> doc;
-              deserializeJson(doc, payload, DeserializationOption::Filter(filter));
-              //Serial.println(serializeJsonPretty(doc, Serial));
-              if (doc.containsKey("workersCount")) pData.workersCount = doc["workersCount"].as<int>();
-              const JsonArray& workers = doc["workers"].as<JsonArray>();
-              float totalhashs = 0;
-              for (const JsonObject& worker : workers) {
-                totalhashs += worker["hashRate"].as<double>();
-                /* Serial.print(worker["sessionId"].as<String>()+": ");
-                Serial.print(" - "+worker["hashRate"].as<String>()+": ");
-                Serial.println(totalhashs); */
-              }
-              char totalhashs_s[16] = {0};
-              suffix_string(totalhashs, totalhashs_s, 16, 0);
-              pData.workersHash = String(totalhashs_s);
+static pool_data getLocalPoolData(void) {
+    pool_data data;
+    data.workersCount = 1;
 
-              double temp;
-              if (doc.containsKey("bestDifficulty")) {
-              temp = doc["bestDifficulty"].as<double>();            
-              char best_diff_string[16] = {0};
-              suffix_string(temp, best_diff_string, 16, 0);
-              pData.bestDifficulty = String(best_diff_string);
-              }
-              doc.clear();
-              mPoolUpdate = millis();
-              Serial.println("\n####### Pool Data OK!");               
-          } else {
-              Serial.println("\n####### Pool Data HTTP Error!");    
-              /* Serial.println(httpCode);
-              String payload = http.getString();
-              Serial.println(payload); */
-              // mPoolUpdate = millis();
-              pData.bestDifficulty = "P";
-              pData.workersHash = "E";
-              pData.workersCount = 0;
-              http.end();
-              return pData; 
-          }
-          http.end();
-        } catch(...) {
-          Serial.println("####### Pool Error!");          
-          // mPoolUpdate = millis();
-          pData.bestDifficulty = "P";
-          pData.workersHash = "Error";
-          pData.workersCount = 0;
-          http.end();
-          return pData;
-        } 
+    char value[16] = {0};
+    // elapsedKHs is the hashrate sampled by runMonitor during the last second.
+    suffix_string((double)elapsedKHs * 1000.0, value, sizeof(value), 0);
+    data.workersHash = String(value);
+    suffix_string(best_diff, value, sizeof(value), 0);
+    data.bestDifficulty = String(value);
+    return data;
+}
+
+static String formatPoolHashRate(JsonVariant value) {
+    if (value.is<const char *>())
+        return value.as<String>();
+
+    char valueString[16] = {0};
+    suffix_string(value.as<double>(), valueString, sizeof(valueString), 0);
+    return String(valueString);
+}
+
+static String formatPoolDifficulty(JsonVariant value) {
+    double difficulty = value.as<double>();
+    if (value.is<const char *>()) {
+        const char *text = value.as<const char *>();
+        if (*text == '\0')
+            return String("0");
+
+        // Public Pool and other JSON APIs may provide numbers as strings.
+        if (strchr("KMGTPE", text[strlen(text) - 1]) != NULL)
+            return String(text);
+        difficulty = strtod(text, NULL);
+    }
+
+    char valueString[16] = {0};
+    suffix_string(difficulty, valueString, sizeof(valueString), 0);
+    return String(valueString);
+}
+
+static bool parseCkpoolData(const String &payload, pool_data &data) {
+    // CKPool returns workers as a count and hashrates as strings such as "1.2T".
+    StaticJsonDocument<256> filter;
+    filter["workers"] = true;
+    filter["hashrate1hr"] = true;
+    filter["bestshare"] = true;
+    StaticJsonDocument<512> doc;
+    if (deserializeJson(doc, payload, DeserializationOption::Filter(filter)))
+        return false;
+    if (!doc.containsKey("workers") || !doc.containsKey("bestshare"))
+        return false;
+
+    data.workersCount = doc["workers"].as<int>();
+    data.workersHash = formatPoolHashRate(doc["hashrate1hr"]);
+    data.bestDifficulty = formatPoolDifficulty(doc["bestshare"]);
+    return true;
+}
+
+static bool parsePublicPoolData(const String &payload, pool_data &data) {
+    StaticJsonDocument<300> filter;
+    filter["bestDifficulty"] = true;
+    filter["workersCount"] = true;
+    filter["workers"][0]["sessionId"] = true;
+    filter["workers"][0]["hashRate"] = true;
+    StaticJsonDocument<2048> doc;
+    if (deserializeJson(doc, payload, DeserializationOption::Filter(filter)))
+        return false;
+    if (!doc.containsKey("workersCount") && !doc.containsKey("workers"))
+        return false;
+
+    data.workersCount = doc["workersCount"].as<int>();
+    const JsonArray &workers = doc["workers"].as<JsonArray>();
+    double totalHashRate = 0;
+    for (const JsonObject &worker : workers)
+        totalHashRate += worker["hashRate"].as<double>();
+
+    char totalHashRateString[16] = {0};
+    suffix_string(totalHashRate, totalHashRateString, sizeof(totalHashRateString), 0);
+    data.workersHash = String(totalHashRateString);
+    data.bestDifficulty = doc.containsKey("bestDifficulty")
+                              ? formatPoolDifficulty(doc["bestDifficulty"])
+                              : String("0");
+    return true;
+}
+
+pool_data getPoolData(void) {
+    unsigned long now = millis();
+    if (mPoolUpdate != 0 &&
+        (unsigned long)(now - mPoolUpdate) <= UPDATE_POOL_min * 60 * 1000UL)
+        return pData;
+
+    // Resolve on every refresh so changing pools in the config takes effect.
+    mPoolUpdate = now;
+    poolAPIUrl = getPoolAPIUrl();
+
+    if (WiFi.status() != WL_CONNECTED || poolAPIUrl.length() == 0) {
+        pData = getLocalPoolData();
+        return pData;
+    }
+
+    String btcWallet = Settings.BtcWallet;
+    if (btcWallet.indexOf(".") > 0)
+        btcWallet = btcWallet.substring(0, btcWallet.indexOf("."));
+    if (btcWallet.length() == 0 || btcWallet == "yourBtcAddress") {
+        // Do not query a public API with the factory placeholder address.
+        pData = getLocalPoolData();
+        return pData;
+    }
+
+    HTTPClient http;
+    http.setTimeout(10000);
+    try {
+        Serial.println("Pool API : " + poolAPIUrl + btcWallet);
+        http.begin(poolAPIUrl + btcWallet);
+        int httpCode = http.GET();
+        if (httpCode == HTTP_CODE_OK) {
+            String payload = http.getString();
+            // CKPool and public-pool-compatible APIs use different field names.
+            bool parsed = payload.indexOf("\"bestshare\"") >= 0
+                              ? parseCkpoolData(payload, pData)
+                              : parsePublicPoolData(payload, pData);
+            if (parsed) {
+                Serial.println("\n####### Pool Data OK!");
+            } else {
+                Serial.println("\n####### Pool Data parse error; showing local stats");
+                pData = getLocalPoolData();
+            }
+        } else {
+            Serial.println("\n####### Pool Data HTTP Error; showing local stats");
+            pData = getLocalPoolData();
+        }
+        http.end();
+    } catch (...) {
+        Serial.println("####### Pool Error; showing local stats");
+        pData = getLocalPoolData();
+        http.end();
     }
     return pData;
 }

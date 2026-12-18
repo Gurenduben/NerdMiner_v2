@@ -216,6 +216,11 @@ static uint32_t RandomGet()
 
 #endif
 
+static bool isCkpoolSolo(void)
+{
+  return Settings.PoolAddress == "solo.ckpool.org";
+}
+
 void runStratumWorker(void *name) {
 
 // TEST: https://bitcoin.stackexchange.com/questions/22929/full-example-data-for-scrypt-stratum-client
@@ -550,32 +555,36 @@ void runStratumWorker(void *name) {
       job_result_list.pop_front();
 
       hashes += res->nonce_count;
-      if (res->difficulty > currentPoolDifficulty && job_pool == res->id && res->nonce != 0xFFFFFFFF)
+      if (job_pool == res->id && res->nonce != 0xFFFFFFFF)
       {
-        if (!client.connected())
-          break;
-        unsigned long sumbit_id = 0;
-        tx_mining_submit(client, mWorker, mJob, res->nonce, sumbit_id);
-        Serial.print("   - Current diff share: "); Serial.println(res->difficulty,12);
-        Serial.print("   - Current pool diff : "); Serial.println(currentPoolDifficulty,12);
-        Serial.print("   - TX SHARE: ");
-        for (size_t i = 0; i < 32; i++)
-            Serial.printf("%02x", res->hash[i]);
-        Serial.println("");
-        mLastTXtoPool = millis();
-
-        std::shared_ptr<Submition> submition = std::make_shared<Submition>();
-        submition->diff = res->difficulty;
-        submition->is32bit = (res->hash[29] == 0 && res->hash[28] == 0);
-        if (submition->is32bit)
+        // A block candidate must not be lost because the server assigned a
+        // different share difficulty. Check the network target for every
+        // candidate, rather than inferring validity from two hash bytes.
+        const bool validBlock = checkValid(res->hash, mMiner.bytearray_target);
+        const bool meetsShareDifficulty = res->difficulty > currentPoolDifficulty;
+        if (meetsShareDifficulty || (isCkpoolSolo() && validBlock))
         {
-          submition->isValid = checkValid(res->hash, mMiner.bytearray_target);
-        } else
-          submition->isValid = false;
+          if (!client.connected())
+            break;
+          unsigned long sumbit_id = 0;
+          tx_mining_submit(client, mWorker, mJob, res->nonce, sumbit_id);
+          Serial.print("   - Current diff share: "); Serial.println(res->difficulty,12);
+          Serial.print("   - Current pool diff : "); Serial.println(currentPoolDifficulty,12);
+          Serial.print("   - TX SHARE: ");
+          for (size_t i = 0; i < 32; i++)
+              Serial.printf("%02x", res->hash[i]);
+          Serial.println("");
+          mLastTXtoPool = millis();
 
-        s_submition_map.insert(std::make_pair(sumbit_id, submition));
-        if (s_submition_map.size() > 32)
-          s_submition_map.erase(s_submition_map.begin());
+          std::shared_ptr<Submition> submition = std::make_shared<Submition>();
+          submition->diff = res->difficulty;
+          submition->is32bit = (res->hash[29] == 0 && res->hash[28] == 0);
+          submition->isValid = validBlock;
+
+          s_submition_map.insert(std::make_pair(sumbit_id, submition));
+          if (s_submition_map.size() > 32)
+            s_submition_map.erase(s_submition_map.begin());
+        }
       }
     }
   }
@@ -612,7 +621,9 @@ void minerWorkerSw(void * task_id)
     if (job)
     {
       result = std::make_shared<JobResult>();
-      result->difficulty = job->difficulty;
+      // Keep the best candidate even when it is below the pool difficulty;
+      // the submission loop applies the share and network-target thresholds.
+      result->difficulty = 0.0;
       result->nonce = 0xFFFFFFFF;
       result->id = job->id;
       result->nonce_count = job->nonce_count;
@@ -821,7 +832,8 @@ void minerWorkerHw(void * task_id)
       result->id = job->id;
       result->nonce = 0xFFFFFFFF;
       result->nonce_count = job->nonce_count;
-      result->difficulty = job->difficulty;
+      // Retain block candidates even if they are below the assigned share diff.
+      result->difficulty = 0.0;
       uint8_t job_in_work = job->id & 0xFF;
       memcpy(digest_mid, job->midstate, sizeof(digest_mid));
       memcpy(sha_buffer, job->sha_buffer+64, sizeof(sha_buffer));
@@ -1062,7 +1074,8 @@ void minerWorkerHw(void * task_id)
       result->id = job->id;
       result->nonce = 0xFFFFFFFF;
       result->nonce_count = job->nonce_count;
-      result->difficulty = job->difficulty;
+      // Retain block candidates even if they are below the assigned share diff.
+      result->difficulty = 0.0;
       uint8_t job_in_work = job->id & 0xFF;
       memcpy(sha_buffer, job->sha_buffer, 80);
 

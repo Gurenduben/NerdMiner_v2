@@ -125,15 +125,20 @@ bool isSha256Valid(const void* sha256)
 bool checkValid(unsigned char* hash, unsigned char* target) {
   bool valid = true;
   unsigned char diff_target[32];
-  memcpy(diff_target, &target, 32);
-  //convert target to little endian for comparison
+  // target is a byte buffer, not a pointer to copy from its address.
+  memcpy(diff_target, target, 32);
+  // convert target to little endian for comparison
   reverse_bytes(diff_target, 32);
 
-  for(uint8_t i=31; i>=0; i--) {
-    if(hash[i] > diff_target[i]) {
+  // Compare from the most significant byte and stop at the first difference.
+  // An unsigned loop counter would wrap after index zero and read out of bounds.
+  for (int i = 31; i >= 0; i--) {
+    if (hash[i] > diff_target[i]) {
       valid = false;
       break;
     }
+    if (hash[i] < diff_target[i])
+      break; // strictly below the target: lower bytes cannot change validity
   }
 
   #ifdef DEBUG_MINING
